@@ -3,6 +3,7 @@ import logging
 from django.conf import settings
 from django.core.mail import EmailMultiAlternatives
 from django.template.loader import render_to_string
+from django.urls import reverse
 
 logger = logging.getLogger(__name__)
 
@@ -37,8 +38,7 @@ def send_order_emails(order):
         "confirmation_sent",
         company_email=", ".join(settings.COMPANY_ALERT_EMAIL),
     )
-    # shortcut: the admin pages arrive in batch 1.6; the URL follows its planned proxy admin.
-    admin_url = f"{settings.SITE_URL}/admin/orders/openorder/{order.pk}/change/"
+    admin_url = settings.SITE_URL + reverse("admin:orders_openorder_change", args=[order.pk])
     _send(
         order,
         "alert",
