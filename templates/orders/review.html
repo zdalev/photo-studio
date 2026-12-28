@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Преглед - Фотостудио{% endblock %}
+{% block content %}
+  <h1>Преглед на поръчката</h1>
+  <p>Проверете данните и снимките. Когато всичко е наред, натиснете „Изпрати“.</p>
+
+  <dl class="summary">
+    <dt>Име</dt><dd>{{ order.name }}</dd>
+    <dt>Имейл</dt><dd>{{ order.email }}</dd>
+    <dt>Телефон</dt><dd>{{ order.phone }}</dd>
+    <dt>Услуга</dt><dd>{{ order.service|default:"-" }}</dd>
+    <dt>Описание</dt><dd>{{ order.description|default:"-"|linebreaksbr }}</dd>
+  </dl>
+  <p><a href="{% url 'order_form' %}">Промени данните</a></p>
+
+  <h2>Снимки ({{ photos|length }})</h2>
+  {% if photos %}
+    <ul class="thumbs">
+      {% for photo in photos %}
+        <li>
+          <img src="{% url 'thumbnail' photo.pk %}" alt="Снимка {{ forloop.counter }}: {{ photo.original_name }}" width="160" height="160" loading="lazy">
+          <form method="post" action="{% url 'remove_photo' photo.pk %}">
+            {% csrf_token %}
+            <button type="submit" class="button button-secondary">Премахни</button>
+          </form>
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p class="notice">Няма снимки. Добавете поне една, за да изпратите поръчката.</p>
+  {% endif %}
+
+  <h2>Добави още снимки</h2>
+  <form method="post" enctype="multipart/form-data" class="order-form upload-form" novalidate>
+    {% csrf_token %}
+    {% include "orders/_photo_field.html" with field=add_form.photos %}
+    <button type="submit" class="button button-secondary">Добави снимките</button>
+  </form>
+
+  <form method="post" action="{% url 'send' %}" class="send-form">
+    {% csrf_token %}
+    <button type="submit" class="button">Изпрати</button>
+  </form>
+  <script src="{% static 'js/upload.js' %}" defer></script>
+{% endblock %}

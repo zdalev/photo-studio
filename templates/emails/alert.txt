@@ -1,0 +1,10 @@
+Нова поръчка {{ order.number }}
+
+Име: {{ order.name }}
+Телефон: {{ order.phone }}
+Имейл: {{ order.email }}
+Услуга: {{ order.service|default:"-" }}
+Снимки: {{ photo_count }}
+Описание: {{ order.description|default:"-" }}
+
+Отвори в администрацията: {{ admin_url }}

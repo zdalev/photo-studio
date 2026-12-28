@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html lang="bg"><body>
+<h2>Нова поръчка {{ order.number }}</h2>
+<table cellpadding="4">
+  <tr><td>Име</td><td>{{ order.name }}</td></tr>
+  <tr><td>Телефон</td><td>{{ order.phone }}</td></tr>
+  <tr><td>Имейл</td><td>{{ order.email }}</td></tr>
+  <tr><td>Услуга</td><td>{{ order.service|default:"-" }}</td></tr>
+  <tr><td>Снимки</td><td>{{ photo_count }}</td></tr>
+  <tr><td>Описание</td><td>{{ order.description|default:"-"|linebreaksbr }}</td></tr>
+</table>
+<p><a href="{{ admin_url }}">Отвори в администрацията</a></p>
+</body></html>

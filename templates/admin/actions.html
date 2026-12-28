@@ -1,0 +1,5 @@
+{% extends "admin/actions.html" %}
+{# Django's Bulgarian catalog leaves "Run" untranslated; this is the only override needed. #}
+{% block actions-submit %}
+<button type="submit" class="button" name="index" value="{{ action_index|default:0 }}">Изпълни</button>
+{% endblock %}

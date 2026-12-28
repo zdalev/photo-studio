@@ -1,0 +1,12 @@
+<!DOCTYPE html>
+<html lang="bg"><body>
+<p>Здравейте, {{ order.name }},</p>
+<p>получихме вашата поръчка. Номерът ѝ е <strong style="white-space: nowrap">{{ order.number }}</strong>.</p>
+<ul>
+  {% if order.service %}<li>Услуга: {{ order.service }}</li>{% endif %}
+  <li>Снимки: {{ photo_count }}</li>
+  {% if order.description %}<li>Описание: {{ order.description|linebreaksbr }}</li>{% endif %}
+</ul>
+<p>Ще се свържем с вас на оставените данни.{% if company_email %} Въпроси: {{ company_email }}{% endif %}</p>
+<p>Фотостудио</p>
+</body></html>

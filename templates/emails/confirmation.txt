@@ -1,0 +1,11 @@
+Здравейте, {{ order.name }},
+
+получихме вашата поръчка. Номерът ѝ е {{ order.number }}.
+
+{% if order.service %}Услуга: {{ order.service }}
+{% endif %}Снимки: {{ photo_count }}
+{% if order.description %}Описание: {{ order.description }}
+{% endif %}
+Ще се свържем с вас на оставените данни.{% if company_email %} Въпроси: {{ company_email }}{% endif %}
+
+Фотостудио
