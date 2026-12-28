@@ -1,0 +1,5 @@
+# ~= keeps each package on its release line and still takes patch/security releases.
+# Django 6.1: latest stable (checked 2026-12-28), Python 3.12-3.15, security fixes until 2027-12.
+Django~=6.1.4
+Pillow~=13.0
+qrcode~=8.3
