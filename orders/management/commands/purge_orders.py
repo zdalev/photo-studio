@@ -8,11 +8,11 @@ from orders.models import Order
 
 
 class Command(BaseCommand):
-    help = "Delete drafts older than DRAFT_RETENTION_HOURS. Dry run unless --delete is given."
+    help = "Изтрива чернови, по-стари от DRAFT_RETENTION_HOURS. Без --delete само показва."
 
     def add_arguments(self, parser):
         parser.add_argument(
-            "--delete", action="store_true", help="really delete (default: dry run)"
+            "--delete", action="store_true", help="наистина изтрива (по подразбиране само показва)"
         )
 
     def handle(self, *args, delete=False, **options):
@@ -23,4 +23,4 @@ class Command(BaseCommand):
             # one by one: Order.delete() -> Photo cascade -> post_delete removes files
             for order in drafts:
                 order.delete()
-        self.stdout.write(f"{'Deleted' if delete else 'Would delete'} {count} old drafts.")
+        self.stdout.write(f"{'Изтрити' if delete else 'Биха се изтрили'} стари чернови: {count}.")

@@ -270,3 +270,5 @@ button.button:disabled {
 .send-form .button {
   width: 100%;
 }
+
+.nowrap { white-space: nowrap; }

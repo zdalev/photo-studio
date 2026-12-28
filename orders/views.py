@@ -7,6 +7,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
+from .emails import send_order_emails
 from .forms import OrderForm, PhotosForm
 from .images import make_thumbnail
 from .models import Order, Photo
@@ -146,6 +147,7 @@ def send(request):
         messages.error(request, "Добавете поне една снимка, преди да изпратите поръчката.")
         return redirect("review")
     draft.submit()
+    transaction.on_commit(lambda: send_order_emails(draft))
     del request.session[DRAFT_SESSION_KEY]
     request.session["sent_number"] = draft.number
     return redirect("thanks")

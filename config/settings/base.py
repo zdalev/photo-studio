@@ -101,6 +101,10 @@ if os.environ.get("EMAIL_HOST"):
     }
 DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL", "noreply@example.com")
 SITE_URL = os.environ.get("SITE_URL", "http://localhost:8000")
+# Alert recipients, comma-separated; empty = no alert email is sent.
+COMPANY_ALERT_EMAIL = [
+    a.strip() for a in os.environ.get("COMPANY_ALERT_EMAIL", "").split(",") if a.strip()
+]
 
 CSRF_FAILURE_VIEW = "pages.views.csrf_failure"
 

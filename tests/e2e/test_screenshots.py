@@ -1,4 +1,5 @@
 import pytest
+from django.core import mail
 
 from tests.e2e.conftest import SHOTS, shot
 
@@ -20,7 +21,8 @@ def _fill(page, photos):
     page.set_input_files("#id_photos", photos)
 
 
-def test_order_form_and_errors(page, live_server, tmp_path):
+def test_order_form_and_errors(page, live_server, tmp_path, settings):
+    settings.COMPANY_ALERT_EMAIL = ["studio@example.com"]
     from tests.images import make_image
 
     sample = tmp_path / "sample.jpg"
@@ -51,6 +53,11 @@ def test_order_form_and_errors(page, live_server, tmp_path):
     page.wait_for_url("**/porachka/blagodarim/")
     assert "Номерът" in page.inner_text("body")
     shot(page, "02b-thank-you", full=True)
+    # the two emails, rendered from their HTML part (locmem outbox, same process)
+    customer, alert = mail.outbox
+    for msg, name in ((customer, "03-email-customer"), (alert, "04-email-company")):
+        page.set_content(msg.alternatives[0][0])
+        shot(page, name, full=True)
 
 
 def test_blocked_cookies_message(page, live_server, tmp_path):
