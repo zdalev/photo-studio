@@ -28,9 +28,9 @@ def page(browser):
     context.close()
 
 
-def shot(page, name):
+def shot(page, name, full=False):
     """Wait for images to decode, move the mouse away, write screenshots/<name>.png."""
     page.evaluate("Promise.all([...document.images].map(i => i.decode().catch(() => {})))")
     page.mouse.move(0, 0)
     SHOTS.mkdir(exist_ok=True)
-    page.screenshot(path=str(SHOTS / f"{name}.png"))
+    page.screenshot(path=str(SHOTS / f"{name}.png"), full_page=full)

@@ -10,3 +10,44 @@ def test_home_mobile(page, live_server):
     assert page.get_attribute("html", "lang") == "bg"
     shot(page, "09-home-mobile")
     assert (SHOTS / "09-home-mobile.png").stat().st_size > 0
+
+
+def _fill(page, photos):
+    page.fill("#id_name", "Тест Тестов")
+    page.fill("#id_email", "test@example.com")
+    page.fill("#id_phone", "+359 88 123 4567")
+    page.fill("#id_description", "Моля, обработка на снимките.")
+    page.set_input_files("#id_photos", photos)
+
+
+def test_order_form_and_errors(page, live_server, tmp_path):
+    from tests.images import make_image
+
+    sample = tmp_path / "sample.jpg"
+    sample.write_bytes(make_image("JPEG", size=(300, 200)))
+    page.goto(live_server.url + "/porachka/")
+    _fill(page, str(sample))
+    shot(page, "01-order-form", full=True)
+    # no consent: the form comes back with Bulgarian errors
+    page.click("#submit-button")
+    page.wait_for_selector(".field-error")
+    assert "Без съгласие" in page.inner_text("body")
+    shot(page, "01b-order-form-errors", full=True)
+    # consent ticked: draft created, review stub shown
+    page.set_input_files("#id_photos", str(sample))
+    page.check("#id_privacy")
+    page.click("#submit-button")
+    page.wait_for_url("**/porachka/pregled/")
+
+
+def test_blocked_cookies_message(page, live_server, tmp_path):
+    from tests.images import make_image
+
+    sample = tmp_path / "sample.jpg"
+    sample.write_bytes(make_image("JPEG"))
+    page.goto(live_server.url + "/porachka/")
+    _fill(page, str(sample))
+    page.check("#id_privacy")
+    page.context.clear_cookies()
+    page.click("#submit-button")
+    page.wait_for_selector("text=разрешете бисквитките")

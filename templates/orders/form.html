@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Поръчка - Фотостудио{% endblock %}
+{% block content %}
+  <h1>Направете поръчка</h1>
+  <form method="post" enctype="multipart/form-data" class="order-form" id="order-form" novalidate>
+    {% csrf_token %}
+    {% if form.non_field_errors %}
+      <div class="form-errors" role="alert">
+        {% for error in form.non_field_errors %}<p>{{ error }}</p>{% endfor %}
+      </div>
+    {% endif %}
+    {% for field in form %}
+      {% if field.name == "website" %}
+        <div class="hp" aria-hidden="true">
+          <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+          {{ field }}
+        </div>
+      {% elif field.name == "privacy" %}
+        <div class="field field-check{% if field.errors %} has-error{% endif %}">
+          <label for="{{ field.id_for_label }}">
+            {{ field }}
+            <span>{{ field.label }}. <a href="/poveritelnost/" target="_blank" rel="noopener">Поверителност</a></span>
+          </label>
+          {% for error in field.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+        </div>
+      {% else %}
+        <div class="field{% if field.errors %} has-error{% endif %}">
+          <label for="{{ field.id_for_label }}">{{ field.label }}{% if not field.field.required %} (по желание){% endif %}</label>
+          {{ field }}
+          {% if field.name == "photos" %}<p class="help">Поне една снимка, до {{ max_files }}, всяка до {{ max_mb }} MB. JPG, PNG, WebP или HEIC.</p>{% endif %}
+          {% for error in field.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+        </div>
+      {% endif %}
+    {% endfor %}
+    <button type="submit" class="button" id="submit-button">Напред</button>
+  </form>
+  <script src="{% static 'js/upload.js' %}" defer></script>
+{% endblock %}
