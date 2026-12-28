@@ -6,11 +6,46 @@ from tests.e2e.conftest import SHOTS, shot
 pytestmark = pytest.mark.e2e
 
 
-def test_home_mobile(page, live_server):
+@pytest.fixture
+def services(db):
+    """e2e tests are transactional, so the seeded services are gone: make our own."""
+    from orders.models import Service
+
+    Service.objects.all().delete()
+    for i, name in enumerate(
+        ["Фотосесия", "Обработка на снимки", "Печат на снимки", "Календари", "Карикатури"]
+    ):
+        Service.objects.create(name=name, description="Кратко описание на услугата.", position=i)
+
+
+@pytest.mark.django_db(transaction=True)
+def test_home_mobile(page, live_server, services):
     page.goto(live_server.url + "/")
     assert page.get_attribute("html", "lang") == "bg"
     shot(page, "09-home-mobile")
     assert (SHOTS / "09-home-mobile.png").stat().st_size > 0
+
+
+@pytest.mark.django_db(transaction=True)
+def test_home_desktop(desktop_page, live_server, services):
+    desktop_page.goto(live_server.url + "/")
+    shot(desktop_page, "09b-home-desktop")
+
+
+def test_contacts(page, live_server):
+    page.goto(live_server.url + "/kontakti/")
+    assert page.is_visible("a[href^='tel:']") and page.is_visible("a[href^='mailto:']")
+    shot(page, "10-contacts", full=True)
+
+
+def test_social_qr_hidden_on_phone_visible_on_desktop(page, desktop_page, live_server):
+    page.goto(live_server.url + "/socialni-mrezhi/")
+    assert page.is_visible(".social-card .button") and not page.is_visible(".qr")
+    shot(page, "08b-footer-mobile", full=True)
+    desktop_page.goto(live_server.url + "/socialni-mrezhi/")
+    assert desktop_page.is_visible(".qr")
+    assert desktop_page.evaluate("document.querySelector('.qr').naturalWidth") > 0
+    shot(desktop_page, "08-social-qr-desktop", full=True)
 
 
 def _fill(page, photos):

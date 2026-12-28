@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Контакти - {{ site.name }}{% endblock %}
+{% block content %}
+  <h1>Контакти</h1>
+  <dl class="summary">
+    <dt>Телефон</dt><dd><a href="tel:{{ site.phone|cut:' ' }}">{{ site.phone }}</a></dd>
+    <dt>Имейл</dt><dd><a href="mailto:{{ site.email }}">{{ site.email }}</a></dd>
+    <dt>Адрес</dt><dd>{{ site.address }}</dd>
+    <dt>Работно време</dt><dd>{% for line in site.hours %}{{ line }}{% if not forloop.last %}<br>{% endif %}{% endfor %}</dd>
+  </dl>
+  <p><a class="button" href="{{ site.map_url }}" rel="noopener">Виж на картата</a></p>
+  <p class="help">Данните са примерни, докато компанията не даде истинските.</p>
+{% endblock %}

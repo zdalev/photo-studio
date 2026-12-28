@@ -1,0 +1,28 @@
+# Данни на фирмата. Рестартирайте сървъра след промяна.
+# ВСИЧКО ТУК Е ПРИМЕРНО, докато фирмата не даде истинските данни.
+
+name = "Фотостудио"  # ПРИМЕРНО
+phone = "+359 000 000 000"  # ПРИМЕРНО
+email = "info@example.com"  # ПРИМЕРНО
+address = "гр. София, ул. Примерна 1"  # ПРИМЕРНО
+hours = [  # ПРИМЕРНО
+  "Понеделник - петък: 10:00 - 18:00",
+  "Събота: 10:00 - 14:00",
+  "Неделя: почивен ден",
+]
+map_url = "https://www.openstreetmap.org/"  # ПРИМЕРНО
+
+[[social]]  # ПРИМЕРНО
+key = "facebook"
+label = "Facebook"
+url = "https://www.facebook.com/"
+
+[[social]]  # ПРИМЕРНО
+key = "instagram"
+label = "Instagram"
+url = "https://www.instagram.com/"
+
+[[social]]  # ПРИМЕРНО
+key = "tiktok"
+label = "TikTok"
+url = "https://www.tiktok.com/"

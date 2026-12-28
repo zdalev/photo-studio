@@ -1,9 +1,13 @@
 import logging
+from email.utils import make_msgid
+from urllib.parse import urlsplit
 
 from django.conf import settings
 from django.core.mail import EmailMultiAlternatives
 from django.template.loader import render_to_string
 from django.urls import reverse
+
+from pages.site_config import load
 
 logger = logging.getLogger(__name__)
 
@@ -12,13 +16,20 @@ def _send(order, template, subject, to, flag, reply_to, **extra):
     """Send one text+HTML email. A failure is logged (no customer data) and never raised."""
     if not to:
         return
-    ctx = {"order": order, "photo_count": order.photos.count(), **extra}
+    ctx = {
+        "order": order,
+        "photo_count": order.photos.count(),
+        "site": load(settings.SITE_CONFIG_PATH),
+        **extra,
+    }
     try:
         msg = EmailMultiAlternatives(
             subject,
             render_to_string(f"emails/{template}.txt", ctx),
             to=to,
             reply_to=reply_to or None,
+            # own Message-ID: Django would call socket.getfqdn(), which took 5 s here
+            headers={"Message-ID": make_msgid(domain=urlsplit(settings.SITE_URL).hostname)},
         )
         msg.attach_alternative(render_to_string(f"emails/{template}.html", ctx), "text/html")
         msg.send()
@@ -36,8 +47,7 @@ def send_order_emails(order):
         f"Получихме вашата поръчка {order.number}",
         [order.email],
         "confirmation_sent",
-        settings.COMPANY_ALERT_EMAIL,
-        company_email=", ".join(settings.COMPANY_ALERT_EMAIL),
+        [load(settings.SITE_CONFIG_PATH)["email"]],  # the address the customer sees
     )
     admin_url = settings.SITE_URL + reverse("admin:orders_openorder_change", args=[order.pk])
     _send(

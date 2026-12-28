@@ -42,6 +42,7 @@ TEMPLATES = [
                 "django.template.context_processors.request",
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
+                "pages.context_processors.site",
             ],
         },
     },
@@ -78,7 +79,7 @@ STATICFILES_DIRS = [BASE_DIR / "static"]
 STATIC_ROOT = BASE_DIR / "staticfiles"
 
 # Photos are private: no URL route serves MEDIA_ROOT.
-MEDIA_ROOT = BASE_DIR / "media"
+MEDIA_ROOT = Path(os.environ.get("MEDIA_ROOT", BASE_DIR / "media"))  # scratch dir for hand tests
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
@@ -97,6 +98,9 @@ if os.environ.get("EMAIL_HOST"):
             "username": os.environ.get("EMAIL_HOST_USER", ""),
             "password": os.environ.get("EMAIL_HOST_PASSWORD", ""),
             "use_tls": os.environ.get("EMAIL_USE_TLS", "true").lower() == "true",
+            "timeout": int(
+                os.environ.get("EMAIL_TIMEOUT", "10")
+            ),  # default is none: a stuck server hangs the send
         },
     }
 DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL", "noreply@example.com")
@@ -105,6 +109,9 @@ SITE_URL = os.environ.get("SITE_URL", "http://localhost:8000")
 COMPANY_ALERT_EMAIL = [
     a.strip() for a in os.environ.get("COMPANY_ALERT_EMAIL", "").split(",") if a.strip()
 ]
+
+# Company data (name, contacts, social networks); read at start-up by pages.apps.
+SITE_CONFIG_PATH = BASE_DIR / "site.toml"
 
 CSRF_FAILURE_VIEW = "pages.views.csrf_failure"
 
