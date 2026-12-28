@@ -1,0 +1,5 @@
+<form method="post" action="{% url 'new_order' %}" class="new-order-form" data-confirm="Снимките от незавършената поръчка ще бъдат изтрити.">
+  {% csrf_token %}
+  <p>Имате незавършена поръчка. Можете да я промените или да започнете нова.</p>
+  <button type="submit" class="button button-secondary">Започни нова поръчка</button>
+</form>

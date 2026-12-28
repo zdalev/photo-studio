@@ -117,6 +117,16 @@ def review(request):
     )
 
 
+@require_POST
+def new_order(request):
+    """Drop only this session's draft (the post_delete signal removes its files)."""
+    draft = _draft(request)
+    if draft is not None:
+        draft.delete()
+    request.session.pop(DRAFT_SESSION_KEY, None)
+    return redirect("order_form")
+
+
 def _own_photo(request, photo_id):
     """The photo, only if it belongs to this session's draft; 404 otherwise (also for others)."""
     draft = _draft(request)

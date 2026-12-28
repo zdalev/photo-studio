@@ -42,6 +42,14 @@ def test_error_handlers_are_bulgarian(handler):
     assert_bulgarian(response.content.decode())
 
 
+def test_rate_limit_page_is_bulgarian(client, settings):
+    settings.RATE_LIMITS = {"/porachka/": ("upload", 0, 60)}
+    response = client.post("/porachka/", headers={"accept-language": "en"})
+    assert response.status_code == 429
+    assert_bulgarian(response.content.decode())
+    assert "Too Many" not in response.content.decode()
+
+
 def test_server_error_is_bulgarian():
     response = defaults.server_error(HttpRequest())
     assert response.status_code == 500

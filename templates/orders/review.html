@@ -42,5 +42,6 @@
     {% csrf_token %}
     <button type="submit" class="button">Изпрати</button>
   </form>
+  {% include "orders/_new_order.html" %}
   <script src="{% static 'js/upload.js' %}" defer></script>
 {% endblock %}
