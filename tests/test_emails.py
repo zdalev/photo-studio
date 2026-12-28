@@ -1,6 +1,7 @@
 import logging
 
 import pytest
+from django.urls import reverse
 
 from orders.models import Order
 from tests import images
@@ -29,11 +30,25 @@ def test_send_makes_both_emails(client, draft, mailoutbox, django_capture_on_com
     assert customer.reply_to == ["a@studio.example", "b@studio.example"]
     assert alert.to == ["a@studio.example", "b@studio.example"]
     assert order.number in alert.subject and "Тест Тестов" in alert.body
-    assert "Снимки: 2" in alert.body and f"/admin/orders/openorder/{order.pk}/change/" in alert.body
+    assert (
+        "Снимки: 2" in alert.body
+        and reverse("admin:orders_openorder_change", args=[order.pk]) in alert.body
+    )
     for msg in mailoutbox:
         assert msg.alternatives[0][1] == "text/html" and not msg.attachments
         assert order.number in msg.body and order.number in msg.alternatives[0][0]
     assert order.confirmation_sent and order.alert_sent and order.status == "new"
+
+
+@pytest.mark.django_db
+def test_customer_email_skips_service_line_without_service(
+    client, draft, mailoutbox, django_capture_on_commit_callbacks
+):
+    Order.objects.update(service=None)
+    _send(client, django_capture_on_commit_callbacks)
+    customer = mailoutbox[0]
+    assert "Услуга" not in customer.body and "Услуга" not in customer.alternatives[0][0]
+    assert "nowrap" in customer.alternatives[0][0]
 
 
 @pytest.mark.django_db

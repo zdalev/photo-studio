@@ -13,4 +13,5 @@ def test_templates_have_no_inline_script_or_style():
     for path in (ROOT / "templates").rglob("*.html"):
         html = path.read_text()
         assert not re.search(r"<script(?![^>]*\bsrc=)", html), path
-        assert not re.search(r"\sstyle=", html), path
+        if "emails" not in path.parts:  # mail clients need inline styles (no CSS file, no CSP)
+            assert not re.search(r"\sstyle=", html), path

@@ -28,6 +28,15 @@ def page(browser):
     context.close()
 
 
+@pytest.fixture
+def desktop_page(browser):
+    context = browser.new_context(
+        viewport={"width": 1280, "height": 800}, reduced_motion="reduce", locale="bg-BG"
+    )
+    yield context.new_page()
+    context.close()
+
+
 def shot(page, name, full=False):
     """Wait for images to decode, move the mouse away, write screenshots/<name>.png."""
     page.evaluate("Promise.all([...document.images].map(i => i.decode().catch(() => {})))")
