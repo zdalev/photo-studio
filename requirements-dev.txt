@@ -1,5 +1,6 @@
 -r requirements.txt
-pytest
-pytest-django
-ruff
-playwright
+pytest~=9.2
+pytest-django~=4.14
+ruff==0.17.8
+# exact: the browser build (chromium 1260) is tied to the version
+playwright==1.66.1
