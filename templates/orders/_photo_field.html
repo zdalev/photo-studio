@@ -1,0 +1,9 @@
+<div class="field file-field{% if field.errors %} has-error{% endif %}">
+  <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+  {{ field }}
+  <label for="{{ field.id_for_label }}" class="button button-secondary file-button">Избери снимки</label>
+  <span class="file-status" aria-live="polite">Не са избрани снимки</span>
+  <p class="help">{% if not field.field.required %}Не е задължително, вече има снимки. {% else %}Поне една снимка. {% endif %}До {{ max_files }} снимки на поръчка, всяка до {{ max_mb }} MB. JPG, PNG, WebP или HEIC.</p>
+  {% if field.form.errors %}<p class="help">След грешка браузърът изчиства избраните снимки - моля, изберете ги отново.</p>{% endif %}
+  {% for error in field.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+</div>

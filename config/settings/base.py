@@ -108,3 +108,4 @@ CSRF_FAILURE_VIEW = "pages.views.csrf_failure"
 UPLOAD_MAX_FILES = 30
 UPLOAD_MAX_FILE_MB = 20
 UPLOAD_MAX_PIXELS = 200_000_000  # 200 MP phone photos pass
+DRAFT_RETENTION_HOURS = 24  # abandoned drafts are removed by `purge_orders --delete`

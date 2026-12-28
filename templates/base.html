@@ -15,6 +15,7 @@
   </header>
   <main class="site-main">
     <div class="container">
+      {% for message in messages %}<div class="notice notice-error" role="alert">{{ message }}</div>{% endfor %}
       {% block content %}{% endblock %}
     </div>
   </main>

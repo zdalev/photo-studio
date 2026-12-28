@@ -1,3 +1,4 @@
+import re
 from pathlib import Path
 
 import pytest
@@ -61,9 +62,12 @@ def test_valid_post_with_five_formats(client, valid):
     assert client.session["draft_id"] == order.pk
     for photo in order.photos.all():
         assert photo.file.name.startswith(f"orders/{order.pk}/")
-        assert photo.original_name not in photo.file.name
+        assert re.fullmatch(
+            rf"orders/{order.pk}/[0-9a-f]{{32}}\.(jpg|png|webp|heic)", photo.file.name
+        )
+        assert Path(photo.file.name).stem != Path(photo.original_name).stem
         assert default_storage.exists(photo.file.name)
-    assert "5 снимки" in client.get("/porachka/pregled/").content.decode()
+    assert "Снимки (5)" in client.get("/porachka/pregled/").content.decode()
 
 
 @pytest.mark.django_db

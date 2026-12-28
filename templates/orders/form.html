@@ -2,8 +2,8 @@
 {% load static %}
 {% block title %}Поръчка - Фотостудио{% endblock %}
 {% block content %}
-  <h1>Направете поръчка</h1>
-  <form method="post" enctype="multipart/form-data" class="order-form" id="order-form" novalidate>
+  <h1>{% if editing %}Промяна на данните{% else %}Направете поръчка{% endif %}</h1>
+  <form method="post" enctype="multipart/form-data" class="order-form upload-form" id="order-form" novalidate>
     {% csrf_token %}
     {% if form.non_field_errors %}
       <div class="form-errors" role="alert">
@@ -24,16 +24,18 @@
           </label>
           {% for error in field.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
         </div>
+      {% elif field.name == "photos" %}
+        {% include "orders/_photo_field.html" %}
       {% else %}
         <div class="field{% if field.errors %} has-error{% endif %}">
           <label for="{{ field.id_for_label }}">{{ field.label }}{% if not field.field.required %} (по желание){% endif %}</label>
           {{ field }}
-          {% if field.name == "photos" %}<p class="help">Поне една снимка, до {{ max_files }}, всяка до {{ max_mb }} MB. JPG, PNG, WebP или HEIC.</p>{% endif %}
           {% for error in field.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
         </div>
       {% endif %}
     {% endfor %}
-    <button type="submit" class="button" id="submit-button">Напред</button>
+    <button type="submit" class="button" id="submit-button">{% if editing %}Запази{% else %}Напред{% endif %}</button>
+    {% if editing %}<a href="{% url 'review' %}">Назад към прегледа</a>{% endif %}
   </form>
   <script src="{% static 'js/upload.js' %}" defer></script>
 {% endblock %}
