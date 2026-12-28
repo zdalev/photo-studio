@@ -22,6 +22,7 @@ INSTALLED_APPS = [
 # the browser's Accept-Language says.
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    "pages.ratelimit.RateLimitMiddleware",  # 429 before CSRF can say 403
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
@@ -120,3 +121,12 @@ UPLOAD_MAX_FILES = 30
 UPLOAD_MAX_FILE_MB = 20
 UPLOAD_MAX_PIXELS = 200_000_000  # 200 MP phone photos pass
 DRAFT_RETENTION_HOURS = 24  # abandoned drafts are removed by `purge_orders --delete`
+
+# Per client IP, fixed window: path -> (scope, max POSTs, window seconds). Generous because
+# mobile carriers and the shop's Wi-Fi share one IP. Same scope = shared counter.
+RATE_LIMITS = {
+    "/porachka/": ("upload", 30, 3600),
+    "/porachka/pregled/": ("upload", 30, 3600),
+    "/porachka/izprati/": ("send", 10, 3600),
+    "/admin/login/": ("login", 10, 900),
+}

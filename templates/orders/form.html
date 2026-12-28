@@ -37,5 +37,6 @@
     <button type="submit" class="button" id="submit-button">{% if editing %}Запази{% else %}Напред{% endif %}</button>
     {% if editing %}<a href="{% url 'review' %}">Назад към прегледа</a>{% endif %}
   </form>
+  {% if editing %}{% include "orders/_new_order.html" %}{% endif %}
   <script src="{% static 'js/upload.js' %}" defer></script>
 {% endblock %}
