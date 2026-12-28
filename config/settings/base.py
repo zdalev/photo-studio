@@ -15,6 +15,7 @@ INSTALLED_APPS = [
     "django.contrib.messages",
     "django.contrib.staticfiles",
     "pages",
+    "orders",  # after auth and contenttypes: their post_migrate receivers run first
 ]
 
 # No LocaleMiddleware on purpose: the site and the admin stay Bulgarian whatever
@@ -51,7 +52,9 @@ WSGI_APPLICATION = "config.wsgi.application"
 DATABASES = {
     "default": {
         "ENGINE": "django.db.backends.sqlite3",
-        "NAME": BASE_DIR / "db.sqlite3",
+        "NAME": os.environ.get(
+            "DATABASE_PATH", BASE_DIR / "db.sqlite3"
+        ),  # scratch DB for hand tests
     }
 }
 
