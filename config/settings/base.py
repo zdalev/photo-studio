@@ -103,3 +103,8 @@ DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL", "noreply@example.com")
 SITE_URL = os.environ.get("SITE_URL", "http://localhost:8000")
 
 CSRF_FAILURE_VIEW = "pages.views.csrf_failure"
+
+# Order form uploads (batch 1.3)
+UPLOAD_MAX_FILES = 30
+UPLOAD_MAX_FILE_MB = 20
+UPLOAD_MAX_PIXELS = 200_000_000  # 200 MP phone photos pass

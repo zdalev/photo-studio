@@ -99,3 +99,82 @@ button:focus-visible {
     padding-top: var(--space-4);
   }
 }
+
+.order-form {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.field label {
+  display: block;
+  font-weight: 600;
+  margin-bottom: 0.25rem;
+}
+
+.field input[type="text"],
+.field input[type="email"],
+.field input[type="tel"],
+.field select,
+.field textarea,
+.field input[type="file"] {
+  width: 100%;
+  min-height: var(--tap-size);
+  padding: 0.5rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-bg);
+  color: var(--color-text);
+  font: inherit;
+}
+
+.field-check label {
+  display: flex;
+  gap: var(--space-1);
+  align-items: flex-start;
+  font-weight: 400;
+}
+
+.field-check input {
+  width: 1.5rem;
+  height: 1.5rem;
+  flex: none;
+}
+
+.has-error input,
+.has-error select,
+.has-error textarea {
+  border-color: var(--color-error);
+}
+
+.field-error,
+.form-errors {
+  color: var(--color-error);
+  font-weight: 600;
+  margin: 0.25rem 0 0;
+}
+
+.help {
+  color: var(--color-muted);
+  font-size: 0.875rem;
+  margin: 0.25rem 0 0;
+}
+
+.hp {
+  position: absolute;
+  left: -10000px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+
+button.button {
+  border: 0;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+button.button:disabled {
+  opacity: 0.7;
+  cursor: wait;
+}
