@@ -6,8 +6,11 @@ select = ["E", "F", "I", "B", "UP"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-addopts = "--ds=config.settings.test -m 'not e2e' --strict-markers"
-markers = ["e2e: browser tests with Playwright (also write screenshots/)"]
+addopts = "--ds=config.settings.test -m 'not e2e and not demo' --strict-markers"
+markers = [
+    "e2e: browser tests with Playwright (also write screenshots/)",
+    "demo: records the Phase 1 demo video into .tmp/demo/ (run with -m demo)",
+]
 
 [tool.ruff.lint.per-file-ignores]
 "*/migrations/*" = ["E501"]  # generated

@@ -29,6 +29,7 @@ def test_send_makes_both_emails(client, draft, mailoutbox, django_capture_on_com
     assert customer.to == ["test@example.com"] and order.number in customer.subject
     assert customer.reply_to == ["a@studio.example", "b@studio.example"]
     assert alert.to == ["a@studio.example", "b@studio.example"]
+    assert alert.reply_to == ["test@example.com"]
     assert order.number in alert.subject and "Тест Тестов" in alert.body
     assert (
         "Снимки: 2" in alert.body

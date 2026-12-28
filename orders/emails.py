@@ -8,7 +8,7 @@ from django.urls import reverse
 logger = logging.getLogger(__name__)
 
 
-def _send(order, template, subject, to, flag, **extra):
+def _send(order, template, subject, to, flag, reply_to, **extra):
     """Send one text+HTML email. A failure is logged (no customer data) and never raised."""
     if not to:
         return
@@ -18,7 +18,7 @@ def _send(order, template, subject, to, flag, **extra):
             subject,
             render_to_string(f"emails/{template}.txt", ctx),
             to=to,
-            reply_to=settings.COMPANY_ALERT_EMAIL or None,
+            reply_to=reply_to or None,
         )
         msg.attach_alternative(render_to_string(f"emails/{template}.html", ctx), "text/html")
         msg.send()
@@ -36,6 +36,7 @@ def send_order_emails(order):
         f"Получихме вашата поръчка {order.number}",
         [order.email],
         "confirmation_sent",
+        settings.COMPANY_ALERT_EMAIL,
         company_email=", ".join(settings.COMPANY_ALERT_EMAIL),
     )
     admin_url = settings.SITE_URL + reverse("admin:orders_openorder_change", args=[order.pk])
@@ -45,5 +46,6 @@ def send_order_emails(order):
         f"Нова поръчка {order.number}",
         settings.COMPANY_ALERT_EMAIL,
         "alert_sent",
+        [order.email],  # replying to the alert answers the customer
         admin_url=admin_url,
     )
