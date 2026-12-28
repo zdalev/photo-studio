@@ -1,7 +1,14 @@
 {% extends "base.html" %}
-{% block title %}Фотостудио{% endblock %}
+{% load bg %}
 {% block content %}
-  <h1>Добре дошли във Фотостудио</h1>
-  <p>Тук ще можете да поръчате фотосесия, обработка на снимки, календари и карикатури. Текстът е временен и ще бъде заменен от компанията.</p>
+  <h1>Добре дошли {{ site.name|in_place }}</h1>
+  <p>Фотосесии, обработка на снимки, календари и карикатури. Изпратете ни снимките си онлайн и ще се свържем с вас. Текстът е временен и ще бъде заменен от компанията.</p>
+  <h2>Нашите услуги</h2>
+  <ul class="services">
+    {% for service in services %}
+    <li><strong>{{ service.name }}</strong>{% if service.description %}<br>{{ service.description }}{% endif %}</li>
+    {% endfor %}
+  </ul>
+  <p>Цени по запитване.</p>
   <p><a class="button" href="/porachka/">Направи поръчка</a></p>
 {% endblock %}

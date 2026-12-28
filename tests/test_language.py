@@ -11,7 +11,18 @@ def assert_bulgarian(body):
         assert text not in body
 
 
-@pytest.mark.parametrize("url", ["/", "/poveritelnost/", "/porachka/", "/admin/login/", "/nqma/"])
+@pytest.mark.parametrize(
+    "url",
+    [
+        "/",
+        "/poveritelnost/",
+        "/kontakti/",
+        "/socialni-mrezhi/",
+        "/porachka/",
+        "/admin/login/",
+        "/nqma/",
+    ],
+)
 def test_english_browser_still_gets_bulgarian(client, db, url):
     response = client.get(url, headers={"accept-language": "en"})
     body = response.content.decode()

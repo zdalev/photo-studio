@@ -6,6 +6,7 @@
 {% endif %}Снимки: {{ photo_count }}
 {% if order.description %}Описание: {{ order.description }}
 {% endif %}
-Ще се свържем с вас на оставените данни.{% if company_email %} Въпроси: {{ company_email }}{% endif %}
+Ще се свържем с вас на оставените данни.
+Въпроси: {{ site.phone }}, {{ site.email }}
 
-Фотостудио
+{{ site.name }}

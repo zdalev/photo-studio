@@ -7,6 +7,7 @@
   <li>Снимки: {{ photo_count }}</li>
   {% if order.description %}<li>Описание: {{ order.description|linebreaksbr }}</li>{% endif %}
 </ul>
-<p>Ще се свържем с вас на оставените данни.{% if company_email %} Въпроси: {{ company_email }}{% endif %}</p>
-<p>Фотостудио</p>
+<p>Ще се свържем с вас на оставените данни.</p>
+<p>Въпроси: {{ site.phone }}, {{ site.email }}</p>
+<p>{{ site.name }}</p>
 </body></html>
