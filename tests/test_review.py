@@ -142,8 +142,10 @@ def test_purge_orders_dry_run_then_delete(client, draft, capsys):
         created_at=timezone.now() - timedelta(hours=25)
     )
     call_command("purge_orders")
-    assert Order.objects.count() == 3 and "Would delete 1" in capsys.readouterr().out
+    assert (
+        Order.objects.count() == 3 and "Биха се изтрили стари чернови: 1" in capsys.readouterr().out
+    )
     call_command("purge_orders", "--delete")
     call_command("purge_orders", "--delete")  # second run is safe
     assert set(Order.objects.values_list("pk", flat=True)) == {draft.pk, sent.pk}
-    assert "Deleted 0" in capsys.readouterr().out.splitlines()[-1]
+    assert "Изтрити стари чернови: 0" in capsys.readouterr().out.splitlines()[-1]
