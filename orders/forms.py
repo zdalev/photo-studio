@@ -27,7 +27,40 @@ class MultipleFileField(forms.FileField):
         return [single(d, initial) for d in data]
 
 
-class OrderForm(forms.Form):
+class PhotosForm(forms.Form):
+    """Photo upload with the shared limits. `existing` = photos the draft already has."""
+
+    photos = MultipleFileField(
+        label="Снимки",
+        widget=MultipleFileInput(attrs={"accept": "image/*,.heic,.heif"}),
+    )
+
+    def __init__(self, *args, existing=0, photos_required=True, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.existing = existing
+        self.fields["photos"].required = photos_required
+
+    def clean_photos(self):
+        photos = self.cleaned_data["photos"]
+        errors = []
+        if self.existing + len(photos) > settings.UPLOAD_MAX_FILES:
+            raise forms.ValidationError(
+                "Една поръчка може да има най-много %(max)s снимки.",
+                params={"max": settings.UPLOAD_MAX_FILES},
+            )
+        for photo in photos:
+            try:
+                validate_photo(photo)
+            except forms.ValidationError as e:
+                errors.extend(e.error_list)
+        if errors:
+            raise forms.ValidationError(errors)
+        return photos
+
+
+class OrderForm(PhotosForm):
+    field_order = ["name", "email", "phone", "service", "description", "photos", "privacy"]
+
     name = forms.CharField(
         label="Име", max_length=100, widget=forms.TextInput(attrs={"autocomplete": "name"})
     )
@@ -54,10 +87,6 @@ class OrderForm(forms.Form):
     description = forms.CharField(
         label="Описание", required=False, widget=forms.Textarea(attrs={"rows": 5})
     )
-    photos = MultipleFileField(
-        label="Снимки",
-        widget=MultipleFileInput(attrs={"accept": "image/*,.heic,.heif"}),
-    )
     privacy = forms.BooleanField(
         label="Съгласен съм с обработката на данните и снимките ми, включително на деца",
         error_messages={"required": "Без съгласие не можем да приемем поръчката."},
@@ -68,23 +97,6 @@ class OrderForm(forms.Form):
         label="Уебсайт",
         widget=forms.TextInput(attrs={"tabindex": "-1", "autocomplete": "off"}),
     )
-
-    def clean_photos(self):
-        photos = self.cleaned_data["photos"]
-        errors = []
-        if len(photos) > settings.UPLOAD_MAX_FILES:
-            raise forms.ValidationError(
-                "Можете да качите най-много %(max)s снимки наведнъж.",
-                params={"max": settings.UPLOAD_MAX_FILES},
-            )
-        for photo in photos:
-            try:
-                validate_photo(photo)
-            except forms.ValidationError as e:
-                errors.extend(e.error_list)
-        if errors:
-            raise forms.ValidationError(errors)
-        return photos
 
     def clean(self):
         data = super().clean()

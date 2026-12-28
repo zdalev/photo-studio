@@ -33,11 +33,24 @@ def test_order_form_and_errors(page, live_server, tmp_path):
     page.wait_for_selector(".field-error")
     assert "Без съгласие" in page.inner_text("body")
     shot(page, "01b-order-form-errors", full=True)
-    # consent ticked: draft created, review stub shown
-    page.set_input_files("#id_photos", str(sample))
+    # the Bulgarian button opens the file chooser; keyboard focus lands on the real input
+    assert page.is_visible(".file-button") and "Избери снимки" in page.inner_text(".file-button")
+    with page.expect_file_chooser():
+        page.click(".file-button")
+    page.set_input_files("#id_photos", [str(sample), str(sample)])
+    assert "2 избрани снимки" in page.inner_text(".file-status")
     page.check("#id_privacy")
     page.click("#submit-button")
     page.wait_for_url("**/porachka/pregled/")
+    page.wait_for_selector(".thumbs img")
+    assert page.evaluate("document.images.length") >= 3  # logo + 2 thumbnails
+    shot(page, "02-review", full=True)
+    page.click("text=Премахни >> nth=0")
+    assert len(page.query_selector_all(".thumbs li")) == 1
+    page.click(".send-form .button")
+    page.wait_for_url("**/porachka/blagodarim/")
+    assert "Номерът" in page.inner_text("body")
+    shot(page, "02b-thank-you", full=True)
 
 
 def test_blocked_cookies_message(page, live_server, tmp_path):

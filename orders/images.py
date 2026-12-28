@@ -1,8 +1,11 @@
+import io
 import warnings
 
 from django.conf import settings
 from django.core.exceptions import ValidationError
-from PIL import Image, UnidentifiedImageError
+from django.core.files.base import ContentFile
+from django.core.files.storage import default_storage
+from PIL import Image, ImageOps, UnidentifiedImageError
 
 # "JPEG" also opens MPO files; "MPO" in this list raises KeyError.
 ALLOWED_FORMATS = ["JPEG", "PNG", "WEBP", "HEIF"]
@@ -34,3 +37,23 @@ def validate_photo(upload):
         raise ValidationError(NOT_AN_IMAGE, params={"name": name}) from None
     finally:
         upload.seek(0)
+
+
+THUMBNAIL_SIZE = 480
+
+
+def make_thumbnail(photo):
+    """Return the storage name of the photo's thumbnail, making it on first use.
+
+    Upright (EXIF turn applied), RGB JPEG, about 480 px, no metadata (nothing is passed to save).
+    """
+    name = photo.thumbnail_name
+    if default_storage.exists(name):
+        return name
+    with photo.file.open("rb") as f, Image.open(f) as im:
+        im.draft("RGB", (THUMBNAIL_SIZE * 2, THUMBNAIL_SIZE * 2))  # JPEG only: decode small
+        im = ImageOps.exif_transpose(im).convert("RGB")
+        im.thumbnail((THUMBNAIL_SIZE, THUMBNAIL_SIZE))
+        buf = io.BytesIO()
+        im.save(buf, "JPEG", quality=80)
+    return default_storage.save(name, ContentFile(buf.getvalue()))

@@ -178,3 +178,95 @@ button.button:disabled {
   opacity: 0.7;
   cursor: wait;
 }
+
+.notice-error {
+  border-color: var(--color-error);
+  color: var(--color-error);
+  margin-bottom: var(--space-2);
+}
+
+.button-secondary {
+  background: var(--color-surface);
+  color: var(--color-text);
+  border: 1px solid var(--color-border);
+}
+
+/* Bulgarian photo button over the native input; the input stays focusable (keyboard, screen
+   readers, phones) and is only hidden once upload.js has added .file-custom. */
+.file-button {
+  display: none;
+}
+
+.file-field {
+  position: relative;
+}
+
+.file-custom input[type="file"] {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  overflow: hidden;
+}
+
+.file-custom .file-button {
+  display: inline-flex;
+  cursor: pointer;
+}
+
+.file-custom input[type="file"]:focus-visible ~ .file-button {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.file-status {
+  display: block;
+  margin-top: 0.25rem;
+  color: var(--color-muted);
+}
+
+.summary {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.25rem var(--space-2);
+}
+
+.summary dt {
+  font-weight: 600;
+}
+
+.summary dd {
+  margin: 0;
+}
+
+.thumbs {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
+  gap: var(--space-2);
+}
+
+.thumbs li {
+  display: grid;
+  gap: var(--space-1);
+  justify-items: center;
+}
+
+.thumbs img {
+  max-width: 100%;
+  height: auto;
+  border-radius: var(--radius);
+  background: var(--color-surface);
+}
+
+.send-form {
+  margin-top: var(--space-3);
+}
+
+.send-form .button {
+  width: 100%;
+}
