@@ -37,7 +37,13 @@ def qr_svg(request, key):
 
 
 def privacy(request):
-    return render(request, "pages/privacy.html")
+    context = {
+        "draft_hours": settings.DRAFT_RETENTION_HOURS,
+        "closed_days": settings.CLOSED_ORDER_RETENTION_DAYS,
+        "session_cookie": settings.SESSION_COOKIE_NAME,
+        "csrf_cookie": settings.CSRF_COOKIE_NAME,
+    }
+    return render(request, "pages/privacy.html", context)
 
 
 def csrf_failure(request, reason=""):

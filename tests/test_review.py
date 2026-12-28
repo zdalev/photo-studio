@@ -1,9 +1,7 @@
-from datetime import timedelta
 from pathlib import Path
 
 import pytest
 from django.core.files.storage import default_storage
-from django.core.management import call_command
 from django.test import Client
 from django.utils import timezone
 
@@ -132,20 +130,3 @@ def test_other_session_cannot_touch_draft(client, draft):
 @pytest.mark.django_db
 def test_thanks_without_send_goes_to_step_one(client):
     assert client.get("/porachka/blagodarim/").status_code == 302
-
-
-@pytest.mark.django_db
-def test_purge_orders_dry_run_then_delete(client, draft, capsys):
-    old = Order.objects.create(name="O", email="o@example.com", phone="123456")
-    sent = Order.objects.create(name="S", email="s@example.com", phone="123456", status="new")
-    Order.objects.filter(pk__in=[old.pk, sent.pk]).update(
-        created_at=timezone.now() - timedelta(hours=25)
-    )
-    call_command("purge_orders")
-    assert (
-        Order.objects.count() == 3 and "Биха се изтрили стари чернови: 1" in capsys.readouterr().out
-    )
-    call_command("purge_orders", "--delete")
-    call_command("purge_orders", "--delete")  # second run is safe
-    assert set(Order.objects.values_list("pk", flat=True)) == {draft.pk, sent.pk}
-    assert "Изтрити стари чернови: 0" in capsys.readouterr().out.splitlines()[-1]

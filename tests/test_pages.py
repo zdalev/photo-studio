@@ -19,8 +19,31 @@ def test_media_has_no_url(client):
     assert client.get("/media/x.jpg").status_code == 404
 
 
-def test_privacy_stub_text(client):
-    assert "ще бъде предоставен от компанията" in client.get("/poveritelnost/").content.decode()
+HEADINGS = [
+    "Кой отговаря за данните",
+    "Какви данни събираме",
+    "Защо и на какво основание",
+    "Снимки, включително на деца",
+    "Колко време ги пазим",
+    "Кой вижда данните",
+    "Бисквитки",
+    "Вашите права",
+    "Контакти",
+]
+
+
+def test_privacy_page_structure_and_settings_values(client, settings):
+    settings.DRAFT_RETENTION_HOURS = 7
+    settings.CLOSED_ORDER_RETENTION_DAYS = 123
+    settings.SESSION_COOKIE_NAME = "my_session"
+    settings.CSRF_COOKIE_NAME = "my_csrf"
+    body = client.get("/poveritelnost/").content.decode()
+    for heading in HEADINGS:
+        assert f"<h2>{heading}</h2>" in body
+    assert "след 7 часа" in body and "123 дни след затварянето" in body
+    assert "my_session" in body and "my_csrf" in body
+    assert "info@example.com" in body and "Фотостудио" in body  # site.toml
+    assert 'class="placeholder"' in body and "фирмата/юрист" in body
 
 
 def test_csrf_no_cookie_message():

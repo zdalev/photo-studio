@@ -337,3 +337,10 @@ button.button:disabled {
     grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
   }
 }
+
+.placeholder {
+  background: var(--color-placeholder-bg);
+  color: var(--color-placeholder-text);
+  padding: 0 0.25em;
+  border-radius: 3px;
+}
