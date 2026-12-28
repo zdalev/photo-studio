@@ -6,3 +6,5 @@ select = ["E", "F", "I", "B", "UP"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+addopts = "--ds=config.settings.test -m 'not e2e' --strict-markers"
+markers = ["e2e: browser tests with Playwright (also write screenshots/)"]
