@@ -38,6 +38,12 @@ def test_contacts(page, live_server):
     shot(page, "10-contacts", full=True)
 
 
+def test_privacy(page, live_server):
+    page.goto(live_server.url + "/poveritelnost/")
+    assert page.is_visible(".placeholder") and page.is_visible("code:has-text('csrftoken')")
+    shot(page, "11-privacy", full=True)
+
+
 def test_social_qr_hidden_on_phone_visible_on_desktop(page, desktop_page, live_server):
     page.goto(live_server.url + "/socialni-mrezhi/")
     assert page.is_visible(".social-card .button") and not page.is_visible(".qr")

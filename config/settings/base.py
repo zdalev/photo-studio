@@ -121,6 +121,9 @@ UPLOAD_MAX_FILES = 30
 UPLOAD_MAX_FILE_MB = 20
 UPLOAD_MAX_PIXELS = 200_000_000  # 200 MP phone photos pass
 DRAFT_RETENTION_HOURS = 24  # abandoned drafts are removed by `purge_orders --delete`
+# PLACEHOLDER until the company or a lawyer decides: closed orders are removed this many days
+# after closing by `purge_orders --delete` (never scheduled until N is decided).
+CLOSED_ORDER_RETENTION_DAYS = int(os.environ.get("CLOSED_ORDER_RETENTION_DAYS", "90"))
 
 # Per client IP, fixed window: path -> (scope, max POSTs, window seconds). Generous because
 # mobile carriers and the shop's Wi-Fi share one IP. Same scope = shared counter.

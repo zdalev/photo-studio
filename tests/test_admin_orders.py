@@ -1,4 +1,7 @@
+from pathlib import Path
+
 import pytest
+from django.contrib.admin.models import DELETION, LogEntry
 from django.contrib.auth.models import Group, User
 from django.core import mail
 from django.core.files.storage import default_storage
@@ -218,3 +221,21 @@ def test_admin_lists_have_no_visible_english(client, staff):
         for text in ("Select an option", ">Run<", "Clear selection", ">Filter<", "Action:"):
             assert text not in body
         assert "Изпълни" in body or "/change/" in url
+
+
+def test_deletion_on_request_removes_files_folder_and_logs_only_number(client, superuser):
+    order = make_order(email="rare.person@example.com", name="Редко Име")
+    photo = add_photo(order)
+    folder = Path(default_storage.path(f"orders/{order.pk}"))
+    assert folder.is_dir()
+    found = client.get(OPEN, {"q": "rare.person@example.com"})
+    assert [o.pk for o in found.context["cl"].result_list] == [order.pk]
+    client.post(
+        OPEN,
+        {"action": "delete_selected", "_selected_action": [order.pk], "post": "yes"},
+    )
+    assert not Order.objects.filter(pk=order.pk).exists()
+    assert not default_storage.exists(photo.file.name) and not folder.exists()
+    entry = LogEntry.objects.get(action_flag=DELETION)
+    assert entry.object_repr == order.number
+    assert "rare.person" not in entry.change_message and "Редко" not in entry.object_repr
