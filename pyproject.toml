@@ -9,7 +9,7 @@ testpaths = ["tests"]
 addopts = "--ds=config.settings.test -m 'not e2e and not demo' --strict-markers"
 markers = [
     "e2e: browser tests with Playwright (also write screenshots/)",
-    "demo: records the Phase 1 demo video into .tmp/demo/ (run with -m demo)",
+    "demo: records the demo videos (Phase 1 and the full Phase 1+2 demo) into .tmp/demo/ (run with -m demo)",
 ]
 
 [tool.ruff.lint.per-file-ignores]

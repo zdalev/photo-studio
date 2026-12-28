@@ -1,11 +1,14 @@
-"""Phase 1 demo video: client on a phone, then staff on a desktop. Run: pytest -m demo.
+"""Demo videos: client on a phone, then staff on a desktop. Run: pytest -m demo.
 
-Writes .tmp/demo/client.webm, staff.webm and (if ffmpeg exists) demo-phase-1.mp4.
+test_phase_1_demo and test_full_demo (Phase 1 + 2) write .tmp/demo/client.webm, staff.webm (the
+last run wins) and, if ffmpeg exists, demo-phase-1.mp4 / demo-phase-2.mp4. Each test removes only
+raw/ and its own mp4, so the other video stays.
 Fake data only; every step asserts what the page shows, so a UI change fails loudly.
 """
 
 import shutil
 import subprocess
+import zipfile
 from pathlib import Path
 
 import pytest
@@ -91,12 +94,42 @@ def seed_other_orders(service):
         Photo.objects.create(order=order, file=data, original_name=data.name, size=data.size)
 
 
-def client_walkthrough(browser, url, photos, service_name):
+def client_intro(page, url, service_name):
+    """Phase 2 part of the client side: the services, the footer buttons and the contacts."""
+    assert service_name in page.inner_text(".services")
+    caption(page, "Началната страница показва услугите на студиото", 3.5)
+    page.evaluate("window.scrollTo(0, document.body.scrollHeight)")
+    assert page.is_visible(".footer-links") and page.is_visible(".button-social")
+    caption(page, "Долу на всяка страница има бутони към социалните мрежи и връзки", 4)
+    page.click("text=Контакти")
+    page.wait_for_url("**/kontakti/")
+    assert page.is_visible("a[href^='tel:']") and page.is_visible("a[href^='mailto:']")
+    caption(page, "Контакти: телефон и имейл на фирмата", 3.5)
+    page.click(".site-logo")
+    page.wait_for_url(url + "/")
+
+
+def client_privacy(page, url):
+    """Phase 2: the privacy page, opened through the consent link of the order form."""
+    page.goto(url + "/porachka/")
+    page.evaluate("document.querySelector(\"a[href='/poveritelnost/']\").removeAttribute('target')")
+    caption(page, "До съгласието има връзка към страницата за поверителност", 3)
+    page.click("a[href='/poveritelnost/']")
+    page.wait_for_url("**/poveritelnost/")
+    assert "csrftoken" in page.inner_text("body")
+    caption(page, "Тя обяснява какви данни се пазят и колко време", 4)
+    page.evaluate("window.scrollTo(0, 700)")
+    caption(page, "Всички данни и снимки в това видео са измислени", 3)
+
+
+def client_walkthrough(browser, url, photos, service_name, full=False):
     context = recorded_context(browser, PHONE)
     page = context.new_page()
     page.goto(url + "/")
     assert "Направи поръчка" in page.inner_text("body")
     caption(page, "Клиентът отваря сайта на фотостудиото", 3)
+    if full:
+        client_intro(page, url, service_name)
     page.click("text=Направи поръчка")
     page.wait_for_url("**/porachka/")
     caption(page, "Форма за поръчка: клиентът въвежда данните си", 2)
@@ -136,10 +169,31 @@ def client_walkthrough(browser, url, photos, service_name):
     customer = mail.outbox[0]
     page.set_content(customer.alternatives[0][0])
     caption(page, "И имейл с потвърждение", 3.5)
+    if full:
+        assert "+359" in page.inner_text("body")  # company phone from site.toml
+        caption(page, "Имейлът вече показва телефона и имейла на фирмата", 3.5)
+        client_privacy(page, url)
     finish(context, page, "client.webm")
 
 
-def staff_walkthrough(browser, url, alert_html, number):
+def download_zip(page, number, photo_count):
+    """Click the ZIP link (filmed), save the file and check one NN_ entry per photo."""
+    link = page.get_by_role("link", name="Свали всички снимки (ZIP)")
+    link.scroll_into_view_if_needed()
+    caption(page, "'Свали всички снимки (ZIP)' - всички снимки на поръчката наведнъж", 2.5)
+    with page.expect_download() as info:
+        link.click()
+    target = OUT / f"{number}.zip"
+    info.value.save_as(str(target))
+    with zipfile.ZipFile(target) as zf:
+        names = zf.namelist()
+    target.unlink()
+    assert len(names) == photo_count
+    assert all(n[:3] == f"{i:02d}_" for i, n in enumerate(sorted(names), 1)), names
+    caption(page, "Файлът е свален: по един файл за всяка снимка, подредени по номер", 3.5)
+
+
+def staff_walkthrough(browser, url, alert_html, number, full=False, photo_count=3):
     context = recorded_context(browser, DESKTOP)
     page = context.new_page()
     page.set_content(alert_html)
@@ -171,6 +225,8 @@ def staff_walkthrough(browser, url, alert_html, number):
     page.click("input[name=_save]")
     page.wait_for_selector("#result_list")
     page.click(f"#result_list >> text={number}")
+    if full:
+        download_zip(page, number, photo_count)
     page.select_option("#id_status", label="Затворена")
     caption(page, "Накрая поръчката се затваря", 2.5)
     page.click("input[name=_save]")
@@ -180,14 +236,23 @@ def staff_walkthrough(browser, url, alert_html, number):
     page.goto(url + "/admin/orders/closedorder/")
     assert number in page.inner_text("#result_list")
     caption(page, "Тя е в 'Затворени поръчки (история)'", 3.5)
+    if full:
+        caption(page, "Старите данни се изтриват след срок, който избира фирмата", 4)
+        caption(page, "А потопът от спам се ограничава автоматично", 3.5)
+        page.goto(url + "/socialni-mrezhi/")
+        page.wait_for_selector(".qr")
+        assert page.evaluate("document.querySelector('.qr').naturalWidth") > 0
+        caption(
+            page, "Страницата 'Социални мрежи' с QR кодове - за печат и показване на клиенти", 4.5
+        )
     finish(context, page, "staff.webm")
 
 
-def join_clips():
+def join_clips(name):
     if not shutil.which("ffmpeg"):
         print("ffmpeg not found: only client.webm and staff.webm were made")
         return None
-    mp4 = OUT / "demo-phase-1.mp4"
+    mp4 = OUT / name
     graph = (
         "[0:v]scale=-2:800,pad=1280:800:(ow-iw)/2:0:color=white,setsar=1,fps=25[a];"
         "[1:v]scale=1280:800,setsar=1,fps=25[b];[a][b]concat=n=2:v=1:a=0[v]"
@@ -201,8 +266,7 @@ def join_clips():
     return mp4
 
 
-@pytest.mark.django_db(transaction=True)
-def test_phase_1_demo(browser, live_server, settings, tmp_path):
+def run_demo(browser, live_server, settings, tmp_path, *, full):
     from django.contrib.auth.models import Group, User
 
     from orders.models import Order, Service
@@ -210,7 +274,14 @@ def test_phase_1_demo(browser, live_server, settings, tmp_path):
     from tests.images import scene
 
     settings.COMPANY_ALERT_EMAIL = ["studio@example.com"]
-    shutil.rmtree(OUT, ignore_errors=True)
+    mp4_name = "demo-phase-2.mp4" if full else "demo-phase-1.mp4"
+    shutil.rmtree(OUT / "raw", ignore_errors=True)  # never OUT itself: the other mp4 stays
+    (OUT / mp4_name).unlink(missing_ok=True)
+    if full:  # transactional tests lose the seeded services: make our own
+        Service.objects.all().delete()
+        names = ["Фотосесия", "Обработка на снимки", "Печат на снимки", "Календари"]
+        for i, name in enumerate(names):
+            Service.objects.create(name=name, description="Кратко описание.", position=i)
     service = Service.objects.filter(is_active=True).first() or Service.objects.create(
         name="Фотосесия"
     )
@@ -224,18 +295,28 @@ def test_phase_1_demo(browser, live_server, settings, tmp_path):
         path.write_bytes(scene(i, (900, 600)).read())
         photos.append(str(path))
 
-    client_walkthrough(browser, live_server.url, photos, service.name)
+    client_walkthrough(browser, live_server.url, photos, service.name, full)
     order = Order.objects.get(name="Иван Петров")
     assert order.status == "new" and order.photos.count() == 3
     assert [m.to for m in mail.outbox] == [["ivan.petrov@example.com"], ["studio@example.com"]]
     alert = mail.outbox[1]
     assert alert.reply_to == ["ivan.petrov@example.com"]
-    staff_walkthrough(browser, live_server.url, alert.alternatives[0][0], order.number)
+    staff_walkthrough(browser, live_server.url, alert.alternatives[0][0], order.number, full)
     order.refresh_from_db()
     assert order.status == "closed" and "снимките са добри" in order.internal_notes
 
     shutil.rmtree(OUT / "raw", ignore_errors=True)
-    mp4 = join_clips()
+    mp4 = join_clips(mp4_name)
     assert (OUT / "client.webm").stat().st_size > 0 and (OUT / "staff.webm").stat().st_size > 0
     if mp4:
         assert mp4.stat().st_size > 0
+
+
+@pytest.mark.django_db(transaction=True)
+def test_phase_1_demo(browser, live_server, settings, tmp_path):
+    run_demo(browser, live_server, settings, tmp_path, full=False)
+
+
+@pytest.mark.django_db(transaction=True)
+def test_full_demo(browser, live_server, settings, tmp_path):
+    run_demo(browser, live_server, settings, tmp_path, full=True)
