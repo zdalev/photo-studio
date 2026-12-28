@@ -125,7 +125,7 @@ def test_reopen_action_and_status_change_clear_closed_at(client, staff):
 
 def test_email_warning_when_a_flag_is_false(client, staff):
     make_order(confirmation_sent=True, alert_sent=False)
-    assert "не са изпратени: известие" in client.get(OPEN).content.decode()
+    assert "⚠ известие" in client.get(OPEN).content.decode()
 
 
 def test_photo_count_column(client, staff):

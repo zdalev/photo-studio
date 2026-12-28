@@ -1,3 +1,9 @@
+import re
+import shutil
+import tempfile
+import zipfile
+
+from django.conf import settings
 from django.contrib import admin, messages
 from django.contrib.admin.options import ActionLocation
 from django.core.exceptions import PermissionDenied
@@ -6,7 +12,9 @@ from django.db.models import Count
 from django.http import FileResponse
 from django.shortcuts import get_object_or_404
 from django.urls import path, reverse
+from django.utils.dateformat import format as date_format
 from django.utils.html import format_html
+from django.utils.timezone import localtime
 
 from .images import make_thumbnail
 from .models import ClosedOrder, OpenOrder, Order, Photo, Service
@@ -65,7 +73,7 @@ class PhotoInline(admin.TabularInline):
     @admin.display(description="Снимка")
     def thumbnail(self, photo):
         return format_html(
-            '<img src="{}" alt="{}" style="max-height:120px;max-width:180px">',
+            '<img src="{}" alt="{}" class="photo-thumb">',
             self._url("thumb", photo),
             photo.original_name,
         )
@@ -75,10 +83,17 @@ class PhotoInline(admin.TabularInline):
         return format_html('<a href="{}">Свали</a>', self._url("download", photo))
 
 
+def entry_name(n, photo):
+    """`NN_<base name>`: no path parts, no control characters, no leading dots."""
+    base = photo.original_name.replace("\\", "/").rsplit("/", 1)[-1]
+    base = re.sub(r"[\x00-\x1f\x7f]", "", base).lstrip(".")
+    return f"{n:02d}_{base or 'snimka'}"
+
+
 class BaseOrderAdmin(admin.ModelAdmin):
     list_display = (
         "order_number",
-        "submitted_at",
+        "submitted",
         "name",
         "service",
         "status",
@@ -107,6 +122,7 @@ class BaseOrderAdmin(admin.ModelAdmin):
                     "privacy_accepted_at",
                     "confirmation_sent",
                     "alert_sent",
+                    "all_photos",
                 )
             },
         ),
@@ -115,13 +131,21 @@ class BaseOrderAdmin(admin.ModelAdmin):
     readonly_fields = fieldsets[0][1]["fields"]
     list_status = ()  # set by the subclasses
 
+    class Media:
+        css = {"all": ["css/admin.css"]}
+
     def get_queryset(self, request):
         qs = super().get_queryset(request).filter(status__in=self.list_status)
         return qs.annotate(_photos=Count("photos"))
 
     @admin.display(description="Номер", ordering="number")
     def order_number(self, obj):
-        return format_html('<span style="white-space:nowrap">{}</span>', obj.number)
+        return format_html('<span class="order-number">{}</span>', obj.number)
+
+    @admin.display(description="Изпратена", ordering="submitted_at")
+    def submitted(self, obj):
+        # short date so the open-orders list fits at 1280 px
+        return date_format(localtime(obj.submitted_at), "d.m.Y H:i") if obj.submitted_at else "-"
 
     @admin.display(description="Снимки", ordering="_photos")
     def photo_count(self, obj):
@@ -137,7 +161,15 @@ class BaseOrderAdmin(admin.ModelAdmin):
         if not missing:
             return ""
         return format_html(
-            '<span style="color:#b00020">⚠ не са изпратени: {}</span>', ", ".join(missing)
+            '<span class="email-warning" title="Имейлът не е изпратен">⚠ {}</span>',
+            ", ".join(missing),
+        )
+
+    @admin.display(description="Всички снимки")
+    def all_photos(self, obj):
+        url = reverse(f"admin:{self.opts.app_label}_{self.opts.model_name}_zip", args=[obj.pk])
+        return format_html(
+            '<a href="{}">Свали всички снимки (ZIP)</a> ({})', url, obj.photos.count()
         )
 
     def formfield_for_choice_field(self, db_field, request, **kwargs):
@@ -179,19 +211,37 @@ class BaseOrderAdmin(admin.ModelAdmin):
                 wrap(self.download_view),
                 name=f"{prefix}_download",
             ),
+            path("<int:order_id>/zip/", wrap(self.zip_view), name=f"{prefix}_zip"),
         ]
         return custom + super().get_urls()  # before the default patterns, which match anything
 
-    def _photo(self, request, order_id, photo_id):
+    def _order(self, request, order_id):
         order = get_object_or_404(self.get_queryset(request), pk=order_id)
         if not self.has_view_permission(request, order):
             raise PermissionDenied
+        return order
+
+    def _photo(self, request, order_id, photo_id):
+        order = self._order(request, order_id)
         return get_object_or_404(Photo, pk=photo_id, order=order)
 
     def thumb_view(self, request, order_id, photo_id):
         photo = self._photo(request, order_id, photo_id)
         response = FileResponse(default_storage.open(make_thumbnail(photo)))
         response["Cache-Control"] = "private, max-age=300"
+        return response
+
+    def zip_view(self, request, order_id):
+        order = self._order(request, order_id)
+        # anonymous temp file: never the whole ZIP in memory; closed by the response
+        tmp = tempfile.TemporaryFile(dir=settings.FILE_UPLOAD_TEMP_DIR)
+        with zipfile.ZipFile(tmp, "w", zipfile.ZIP_STORED) as zf:  # photos are already compressed
+            for n, photo in enumerate(order.photos.all(), 1):
+                with photo.file.open("rb") as src, zf.open(entry_name(n, photo), "w") as dst:
+                    shutil.copyfileobj(src, dst)
+        tmp.seek(0)  # FileResponse measures Content-Length from the current position
+        response = FileResponse(tmp, as_attachment=True, filename=f"{order.number}.zip")
+        response["Cache-Control"] = "private, no-store"
         return response
 
     def download_view(self, request, order_id, photo_id):

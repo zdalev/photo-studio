@@ -164,8 +164,14 @@ def test_admin_screens(desktop_page, live_server, settings):
     assert "Мария Георгиева" in page.inner_text("#result_list") or "2026" in page.inner_text("body")
     assert "Петър Стоянов" not in page.inner_text("body")
     shot(page, "06-admin-open-orders", full=True)
+    # the results table must not scroll sideways at 1280 px
+    assert page.evaluate(
+        "(() => { const e = document.querySelector('#changelist .results');"
+        " return e.scrollWidth <= e.clientWidth })()"
+    )
     page.goto(f"{live_server.url}/admin/orders/openorder/{orders[2].pk}/change/")
     page.wait_for_selector(".inline-group img")
+    assert "Свали всички снимки (ZIP)" in page.inner_text("body")
     shot(page, "06b-admin-order-detail", full=True)
     page.goto(live_server.url + "/admin/orders/closedorder/")
     assert "Петър Стоянов" in page.inner_text("#result_list")
