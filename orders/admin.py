@@ -1,3 +1,4 @@
+import logging
 import re
 import shutil
 import tempfile
@@ -9,7 +10,7 @@ from django.contrib.admin.options import ActionLocation
 from django.core.exceptions import PermissionDenied
 from django.core.files.storage import default_storage
 from django.db.models import Count
-from django.http import FileResponse
+from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404
 from django.urls import path, reverse
 from django.utils.dateformat import format as date_format
@@ -18,6 +19,8 @@ from django.utils.timezone import localtime
 
 from .images import make_thumbnail
 from .models import ClosedOrder, OpenOrder, Order, Photo, Service
+
+logger = logging.getLogger(__name__)
 
 admin.site.site_header = "Фото студио - администрация"
 admin.site.site_title = "Фото студио"
@@ -84,9 +87,9 @@ class PhotoInline(admin.TabularInline):
 
 
 def entry_name(n, photo):
-    """`NN_<base name>`: no path parts, no control characters, no leading dots."""
+    """`NN_<base name>`: no path parts, no control characters; the NN_ prefix hides nothing."""
     base = photo.original_name.replace("\\", "/").rsplit("/", 1)[-1]
-    base = re.sub(r"[\x00-\x1f\x7f]", "", base).lstrip(".")
+    base = re.sub(r"[\x00-\x1f\x7f]", "", base)
     return f"{n:02d}_{base or 'snimka'}"
 
 
@@ -237,7 +240,12 @@ class BaseOrderAdmin(admin.ModelAdmin):
         tmp = tempfile.TemporaryFile(dir=settings.FILE_UPLOAD_TEMP_DIR)
         with zipfile.ZipFile(tmp, "w", zipfile.ZIP_STORED) as zf:  # photos are already compressed
             for n, photo in enumerate(order.photos.all(), 1):
-                with photo.file.open("rb") as src, zf.open(entry_name(n, photo), "w") as dst:
+                try:
+                    src = photo.file.open("rb")
+                except FileNotFoundError:  # log only the order number, no personal data
+                    logger.warning("Липсва файл към поръчка %s", order.number)
+                    continue
+                with src, zf.open(entry_name(n, photo), "w") as dst:
                     shutil.copyfileobj(src, dst)
         tmp.seek(0)  # FileResponse measures Content-Length from the current position
         response = FileResponse(tmp, as_attachment=True, filename=f"{order.number}.zip")
@@ -246,7 +254,12 @@ class BaseOrderAdmin(admin.ModelAdmin):
 
     def download_view(self, request, order_id, photo_id):
         photo = self._photo(request, order_id, photo_id)
-        return FileResponse(photo.file.open("rb"), as_attachment=True, filename=photo.original_name)
+        try:
+            src = photo.file.open("rb")
+        except FileNotFoundError:
+            logger.warning("Липсва файл към поръчка %s", photo.order.number)
+            raise Http404("Файлът липсва.") from None
+        return FileResponse(src, as_attachment=True, filename=photo.original_name)
 
 
 @admin.register(OpenOrder)
