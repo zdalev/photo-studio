@@ -5,6 +5,7 @@ from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.core.files.base import ContentFile
 from django.core.files.storage import default_storage
+from django.http import Http404
 from PIL import Image, ImageOps, UnidentifiedImageError
 
 # "JPEG" also opens MPO files; "MPO" in this list raises KeyError.
@@ -50,7 +51,11 @@ def make_thumbnail(photo):
     name = photo.thumbnail_name
     if default_storage.exists(name):
         return name
-    with photo.file.open("rb") as f, Image.open(f) as im:
+    try:
+        f = photo.file.open("rb")
+    except FileNotFoundError:  # file lost on disk: a 404 page, not a 500
+        raise Http404("Файлът липсва.") from None
+    with f, Image.open(f) as im:
         im.draft("RGB", (THUMBNAIL_SIZE * 2, THUMBNAIL_SIZE * 2))  # JPEG only: decode small
         im = ImageOps.exif_transpose(im).convert("RGB")
         im.thumbnail((THUMBNAIL_SIZE, THUMBNAIL_SIZE))

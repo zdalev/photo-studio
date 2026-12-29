@@ -1,8 +1,10 @@
 import io
 import zipfile
+from pathlib import Path
 
 import pytest
 from django.contrib.auth.models import Group, User
+from django.core.files.storage import default_storage
 from django.urls import reverse
 
 from tests import images
@@ -47,7 +49,7 @@ def test_zip_with_30_photos_and_odd_names(client, staff):  # noqa: F811
     for i in range(30):
         add_photo(order, data, "...." if i == 0 else f"{i}.jpg")
     zf, _ = read(client.get(zip_url(order)))
-    assert len(zf.namelist()) == 30 and zf.namelist()[0] == "01_snimka"
+    assert len(zf.namelist()) == 30 and zf.namelist()[0] == "01_...."
 
 
 def test_closed_order_zip_only_through_history_admin(client, staff):  # noqa: F811
@@ -82,3 +84,22 @@ def test_zip_access_rules(client):
     user.groups.add(Group.objects.get(name="Служители"))
     client.force_login(User.objects.get(pk=user.pk))
     assert client.get(url).status_code == 200
+
+
+def test_single_download_of_a_missing_file_is_404_not_500(client, staff):  # noqa: F811
+    client.raise_request_exception = False
+    order = make_order()
+    photo = add_photo(order, name="a.jpg")
+    Path(default_storage.path(photo.file.name)).unlink()
+    url = reverse("admin:orders_openorder_download", args=[order.pk, photo.pk])
+    assert client.get(url).status_code == 404
+
+
+def test_thumbnail_of_a_missing_file_is_404_not_500(client, staff):  # noqa: F811
+    client.raise_request_exception = False
+    order = make_order()
+    photo = add_photo(order, name="a.jpg")
+    Path(default_storage.path(photo.file.name)).unlink()
+    default_storage.delete(photo.thumbnail_name)
+    url = reverse("admin:orders_openorder_thumb", args=[order.pk, photo.pk])
+    assert client.get(url).status_code == 404

@@ -1,4 +1,4 @@
-Здравейте, {{ order.name }},
+{% autoescape off %}Здравейте, {{ order.name }},
 
 получихме вашата поръчка. Номерът ѝ е {{ order.number }}.
 
@@ -9,4 +9,4 @@
 Ще се свържем с вас на оставените данни.
 Въпроси: {{ site.phone }}, {{ site.email }}
 
-{{ site.name }}
+{{ site.name }}{% endautoescape %}
