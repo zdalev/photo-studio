@@ -1,4 +1,4 @@
-Нова поръчка {{ order.number }}
+{% autoescape off %}Нова поръчка {{ order.number }}
 
 Име: {{ order.name }}
 Телефон: {{ order.phone }}
@@ -7,4 +7,4 @@
 Снимки: {{ photo_count }}
 Описание: {{ order.description|default:"-" }}
 
-Отвори в администрацията: {{ admin_url }}
+Отвори в администрацията: {{ admin_url }}{% endautoescape %}

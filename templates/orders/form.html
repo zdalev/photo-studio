@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% load static %}
-{% block title %}Поръчка - Фотостудио{% endblock %}
+{% block title %}Поръчка - {{ site.name }}{% endblock %}
 {% block content %}
   <h1>{% if editing %}Промяна на данните{% else %}Направете поръчка{% endif %}</h1>
   <form method="post" enctype="multipart/form-data" class="order-form upload-form" id="order-form" novalidate>
@@ -37,5 +37,6 @@
     <button type="submit" class="button" id="submit-button">{% if editing %}Запази{% else %}Напред{% endif %}</button>
     {% if editing %}<a href="{% url 'review' %}">Назад към прегледа</a>{% endif %}
   </form>
+  {% if editing %}{% include "orders/_new_order.html" %}{% endif %}
   <script src="{% static 'js/upload.js' %}" defer></script>
 {% endblock %}

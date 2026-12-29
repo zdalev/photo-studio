@@ -1,6 +1,10 @@
 -r requirements.txt
 pytest~=9.2
 pytest-django~=4.14
+# random order is the default and each run prints its seed; repeat with --randomly-seed=<seed>;
+# file order: -p no:randomly; reversed order: -p no:randomly --reverse
+pytest-randomly~=5.1
+pytest-reverse~=1.9
 ruff==0.17.8
 # exact: the browser build (chromium 1260) is tied to the version
 playwright==1.66.1

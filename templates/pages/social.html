@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Социални мрежи - {{ site.name }}{% endblock %}
+{% block content %}
+  <h1>Социални мрежи</h1>
+  <ul class="social-cards">
+    {% for net in site.social %}
+    <li class="social-card">
+      <h2>{{ net.label }}</h2>
+      <p><a class="button" href="{{ net.url }}" rel="noopener">Отвори {{ net.label }}</a></p>
+      <p class="help">{{ net.url }}</p>
+      <img class="qr" src="{% url 'qr' net.key %}" alt="QR код към {{ net.label }}" width="192" height="192">
+    </li>
+    {% empty %}
+    <li>Все още няма добавени социални мрежи.</li>
+    {% endfor %}
+  </ul>
+{% endblock %}

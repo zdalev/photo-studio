@@ -1,0 +1,5 @@
+.order-number { white-space: nowrap; }
+.email-warning { color: var(--error-fg); }
+.photo-thumb { max-height: 120px; max-width: 180px; }
+/* Django repeats the file name above each photo row (gotchas 1.6) */
+.inline-group td.original p { display: none; }

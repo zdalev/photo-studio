@@ -6,11 +6,52 @@ from tests.e2e.conftest import SHOTS, shot
 pytestmark = pytest.mark.e2e
 
 
-def test_home_mobile(page, live_server):
+@pytest.fixture
+def services(db):
+    """e2e tests are transactional, so the seeded services are gone: make our own."""
+    from orders.models import Service
+
+    Service.objects.all().delete()
+    for i, name in enumerate(
+        ["Фотосесия", "Обработка на снимки", "Печат на снимки", "Календари", "Карикатури"]
+    ):
+        Service.objects.create(name=name, description="Кратко описание на услугата.", position=i)
+
+
+@pytest.mark.django_db(transaction=True)
+def test_home_mobile(page, live_server, services):
     page.goto(live_server.url + "/")
     assert page.get_attribute("html", "lang") == "bg"
     shot(page, "09-home-mobile")
     assert (SHOTS / "09-home-mobile.png").stat().st_size > 0
+
+
+@pytest.mark.django_db(transaction=True)
+def test_home_desktop(desktop_page, live_server, services):
+    desktop_page.goto(live_server.url + "/")
+    shot(desktop_page, "09b-home-desktop")
+
+
+def test_contacts(page, live_server):
+    page.goto(live_server.url + "/kontakti/")
+    assert page.is_visible("a[href^='tel:']") and page.is_visible("a[href^='mailto:']")
+    shot(page, "10-contacts", full=True)
+
+
+def test_privacy(page, live_server):
+    page.goto(live_server.url + "/poveritelnost/")
+    assert page.is_visible(".placeholder") and page.is_visible("code:has-text('csrftoken')")
+    shot(page, "11-privacy", full=True)
+
+
+def test_social_qr_hidden_on_phone_visible_on_desktop(page, desktop_page, live_server):
+    page.goto(live_server.url + "/socialni-mrezhi/")
+    assert page.is_visible(".social-card .button") and not page.is_visible(".qr")
+    shot(page, "08b-footer-mobile", full=True)
+    desktop_page.goto(live_server.url + "/socialni-mrezhi/")
+    assert desktop_page.is_visible(".qr")
+    assert desktop_page.evaluate("document.querySelector('.qr').naturalWidth") > 0
+    shot(desktop_page, "08-social-qr-desktop", full=True)
 
 
 def _fill(page, photos):
@@ -129,8 +170,14 @@ def test_admin_screens(desktop_page, live_server, settings):
     assert "Мария Георгиева" in page.inner_text("#result_list") or "2026" in page.inner_text("body")
     assert "Петър Стоянов" not in page.inner_text("body")
     shot(page, "06-admin-open-orders", full=True)
+    # the results table must not scroll sideways at 1280 px
+    assert page.evaluate(
+        "(() => { const e = document.querySelector('#changelist .results');"
+        " return e.scrollWidth <= e.clientWidth })()"
+    )
     page.goto(f"{live_server.url}/admin/orders/openorder/{orders[2].pk}/change/")
     page.wait_for_selector(".inline-group img")
+    assert "Свали всички снимки (ZIP)" in page.inner_text("body")
     shot(page, "06b-admin-order-detail", full=True)
     page.goto(live_server.url + "/admin/orders/closedorder/")
     assert "Петър Стоянов" in page.inner_text("#result_list")

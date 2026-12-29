@@ -11,7 +11,18 @@ def assert_bulgarian(body):
         assert text not in body
 
 
-@pytest.mark.parametrize("url", ["/", "/poveritelnost/", "/porachka/", "/admin/login/", "/nqma/"])
+@pytest.mark.parametrize(
+    "url",
+    [
+        "/",
+        "/poveritelnost/",
+        "/kontakti/",
+        "/socialni-mrezhi/",
+        "/porachka/",
+        "/admin/login/",
+        "/nqma/",
+    ],
+)
 def test_english_browser_still_gets_bulgarian(client, db, url):
     response = client.get(url, headers={"accept-language": "en"})
     body = response.content.decode()
@@ -29,6 +40,14 @@ def test_error_handlers_are_bulgarian(handler):
     request.path = "/x/"
     response = handler(request, Exception())
     assert_bulgarian(response.content.decode())
+
+
+def test_rate_limit_page_is_bulgarian(client, settings):
+    settings.RATE_LIMITS = {"/porachka/": ("upload", 0, 60)}
+    response = client.post("/porachka/", headers={"accept-language": "en"})
+    assert response.status_code == 429
+    assert_bulgarian(response.content.decode())
+    assert "Too Many" not in response.content.decode()
 
 
 def test_server_error_is_bulgarian():

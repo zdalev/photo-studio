@@ -1,10 +1,15 @@
+import logging
+import os
+
 from django.contrib.auth.models import Group, Permission
 from django.contrib.contenttypes.models import ContentType
 from django.core.files.storage import default_storage
 from django.db.models.signals import post_delete
 from django.dispatch import receiver
 
-from .models import ClosedOrder, OpenOrder, Photo, Service
+from .models import ClosedOrder, OpenOrder, Order, Photo, Service
+
+logger = logging.getLogger(__name__)
 
 STAFF_GROUP = "Служители"
 
@@ -14,6 +19,21 @@ def delete_photo_files(sender, instance, **kwargs):
     if instance.file:
         instance.file.delete(save=False)
     default_storage.delete(instance.thumbnail_name)
+
+
+@receiver(post_delete)
+def remove_empty_order_folder(sender, instance, **kwargs):
+    """Runs after the photos' own post_delete. A folder with an unknown file stays (data-safe)."""
+    # no sender=: the admin deletes through the proxies (OpenOrder, ClosedOrder), which signal
+    # with their own class
+    if not isinstance(instance, Order):
+        return
+    # str(instance) is the order number only: no personal data in the log
+    logger.info("Изтрита поръчка %s", instance)
+    try:
+        os.rmdir(default_storage.path(f"orders/{instance.pk}"))
+    except OSError:
+        pass
 
 
 def create_staff_group(sender, **kwargs):
